@@ -17,9 +17,12 @@ depends: [
   "ppx_jane"
   "ppx_stable_witness"
   "dune"               {>= "3.17.0"}
-  "zarith"             {= "1.12+ox"}
+  "zarith"             {>= "1.11"}
 ]
 available: arch != "x86_32"
+conflicts: [
+  "oxcaml-compiler" {< "5.2.0minus39"}
+]
 synopsis: "Arbitrary-precision decimal based on Zarith"
 description: "
 A high-precision representation of decimal numbers as [mantissa * 10^exponent], where
