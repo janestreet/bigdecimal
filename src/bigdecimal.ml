@@ -23,7 +23,7 @@ module T : sig
     { mantissa : Bigint.t
     ; exponent : int
     }
-  [@@deriving hash, compare ~localize, typerep]
+  [@@deriving hash, compare, globalize, typerep]
 
   val zero : t
   val scale_by : t -> power_of_ten:int -> t
@@ -70,6 +70,7 @@ end = struct
     }
   [@@deriving hash, typerep]
 
+  let globalize { mantissa; exponent } = { mantissa; exponent }
   let mantissa t : Bigint.t = t.mantissa
   let exponent t : int = t.exponent
 
@@ -85,7 +86,7 @@ end = struct
 
   let is_zero t = Bigint.(t.mantissa = zero)
 
-  let%template compare x y =
+  let compare x y =
     if x.exponent = y.exponent
     then Bigint.compare x.mantissa y.mantissa
     else if is_zero x
@@ -100,7 +101,6 @@ end = struct
       else
         scaling_to_least_common_exponent x y ~f:(fun ~lce:_ ~mantissa_a ~mantissa_b ->
           Bigint.compare mantissa_a mantissa_b))
-  [@@mode m = (global, local)]
   ;;
 
   let equal = [%compare.equal: t]
@@ -114,6 +114,7 @@ end = struct
       [@@deriving stable_witness]
 
       (* derived compare would be incorrect here *)
+
       let compare = compare
       let equal = equal
       let hash = hash
@@ -146,7 +147,7 @@ end = struct
       end
 
       include
-        Binable.Of_binable_without_uuid [@alert "-legacy"] [@modality portable]
+        Binable.Of_binable_without_uuid [@alert "-legacy"]
           (Bin_rep)
           (struct
             type nonrec t = t
@@ -180,6 +181,7 @@ end = struct
       [@@deriving bin_io, stable_witness]
 
       (* derived compare would be incorrect here *)
+
       let compare = compare
       let equal = equal
       let hash = hash
@@ -360,7 +362,7 @@ let of_string s =
 ;;
 
 let to_string_no_sn ({ mantissa; exponent } as t) =
-  if ([%compare.equal: t] [@mode local]) t zero
+  if [%compare.equal: t] t zero
   then "0"
   else (
     let is_neg, mantissa =
@@ -606,7 +608,7 @@ let to_bigint_exact t = Option.try_with (fun () -> to_bigint_exact_exn t)
 
 include Infix
 
-module String_sexp = Sexpable.Of_stringable [@modality portable] (struct
+module String_sexp = Sexpable.Of_stringable (struct
     type nonrec t = t
 
     let of_string = of_string
@@ -615,13 +617,13 @@ module String_sexp = Sexpable.Of_stringable [@modality portable] (struct
 
 include String_sexp
 
-include Comparable.Make [@modality portable] (struct
+include Comparable.Make (struct
     type nonrec t = t [@@deriving sexp]
 
     let compare = compare
   end)
 
-include Hashable.Make [@modality portable] (struct
+include Hashable.Make (struct
     type nonrec t = t [@@deriving hash, sexp, compare]
   end)
 

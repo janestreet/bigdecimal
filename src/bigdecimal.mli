@@ -3,12 +3,12 @@
 
 open Core
 
-type t [@@deriving sexp, bin_io, typerep]
+type t [@@deriving sexp, bin_io, typerep, globalize]
 
 val zero : t
 val one : t
 
-include Comparable.S [@modality portable] with type t := t
+include Comparable.S with type t := t
 include Hashable.S with type t := t
 
 val ( + ) : t -> t -> t
