@@ -5,7 +5,7 @@
 
 open Core
 
-type t : value mod contended portable [@@deriving sexp, bin_io, typerep]
+type t : value mod contended portable [@@deriving sexp, bin_io, typerep, globalize]
 
 val zero : t
 val one : t
@@ -39,8 +39,8 @@ val ( ** ) : t -> int -> t
 
 val scale_by : t -> power_of_ten:int -> t
 val scale_int : t -> int -> t
-val mantissa : local_ t -> Bigint.t
-val exponent : local_ t -> int
+val mantissa : t @ local -> Bigint.t
+val exponent : t @ local -> int
 val of_int : int -> t
 val of_bigint : Bigint.t -> t
 
@@ -129,13 +129,13 @@ val of_bignum_exn : Bignum.t -> t
 
 module Stable : sig
   module V2 : sig
-    type nonrec t = t [@@deriving equal, hash]
+    type nonrec t = t [@@deriving equal ~localize, hash]
 
     include Stable_without_comparator_with_witness with type t := t
   end
 
   module V3 : sig
-    type nonrec t = t [@@deriving equal, hash]
+    type nonrec t = t [@@deriving equal ~localize, hash]
 
     include Stable_without_comparator_with_witness with type t := t
   end
@@ -144,7 +144,7 @@ module Stable : sig
       representation is the same as that of the unstable type, i.e. a human-readable,
       decimal string. *)
   module V4 : sig
-    type nonrec t = t [@@deriving equal, hash, sexp_grammar]
+    type nonrec t = t [@@deriving equal ~localize, hash, sexp_grammar]
 
     include Stable_without_comparator_with_witness with type t := t
   end

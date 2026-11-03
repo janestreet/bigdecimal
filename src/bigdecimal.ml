@@ -23,13 +23,13 @@ module T : sig @@ portable
     { mantissa : Bigint.t
     ; exponent : int
     }
-  [@@deriving hash, compare ~localize, typerep]
+  [@@deriving hash, compare ~localize, globalize, typerep]
 
   val zero : t
   val scale_by : t -> power_of_ten:int -> t
   val create : mantissa:Bigint.t -> exponent:int -> t
-  val mantissa : local_ t -> Bigint.t
-  val exponent : local_ t -> int
+  val mantissa : t @ local -> Bigint.t
+  val exponent : t @ local -> int
 
   val scaling_to_least_common_exponent
     :  t @ local
@@ -39,7 +39,8 @@ module T : sig @@ portable
 
   module Stable : sig
     module V2 : sig
-      type nonrec t = t [@@deriving bin_io, compare, equal, hash, stable_witness]
+      type nonrec t = t
+      [@@deriving bin_io, compare ~localize, equal ~localize, hash, stable_witness]
 
       module Structural_sexp : sig
         type nonrec t = t [@@deriving sexp]
@@ -47,7 +48,8 @@ module T : sig @@ portable
     end
 
     module V3 : sig
-      type nonrec t = t [@@deriving bin_io, compare, equal, hash, stable_witness]
+      type nonrec t = t
+      [@@deriving bin_io, compare ~localize, equal ~localize, hash, stable_witness]
 
       module Structural_sexp : sig
         type nonrec t = t [@@deriving sexp]
@@ -55,7 +57,8 @@ module T : sig @@ portable
     end
 
     module V4 : sig
-      type nonrec t = t [@@deriving bin_io, compare, equal, hash, stable_witness]
+      type nonrec t = t
+      [@@deriving bin_io, compare ~localize, equal ~localize, hash, stable_witness]
 
       module Structural_sexp : sig
         type nonrec t = t [@@deriving sexp]
@@ -70,6 +73,7 @@ end = struct
     }
   [@@deriving hash, typerep]
 
+  let globalize ({ mantissa; exponent } @ local) = { mantissa; exponent }
   let mantissa (local_ t) : Bigint.t = t.mantissa
   let exponent (local_ t) : int = t.exponent
 
@@ -103,7 +107,7 @@ end = struct
   [@@mode m = (global, local)]
   ;;
 
-  let equal = [%compare.equal: t]
+  let%template[@mode m = (global, local)] equal = ([%compare.equal: t] [@mode.explicit m])
 
   module Stable = struct
     module V2 = struct
@@ -114,8 +118,12 @@ end = struct
       [@@deriving stable_witness]
 
       (* derived compare would be incorrect here *)
-      let compare = compare
-      let equal = equal
+      [%%template
+      [@@@mode.default m = (global, local)]
+
+      let compare = (compare [@mode m])
+      let equal = (equal [@mode m])]
+
       let hash = hash
       let hash_fold_t = hash_fold_t
 
@@ -180,8 +188,12 @@ end = struct
       [@@deriving bin_io, stable_witness]
 
       (* derived compare would be incorrect here *)
-      let compare = compare
-      let equal = equal
+      [%%template
+      [@@@mode.default m = (global, local)]
+
+      let compare = (compare [@mode m])
+      let equal = (equal [@mode m])]
+
       let hash = hash
       let hash_fold_t = hash_fold_t
 
@@ -622,7 +634,7 @@ include Comparable.Make [@modality portable] (struct
   end)
 
 include Hashable.Make [@modality portable] (struct
-    type nonrec t = t [@@deriving hash, sexp, compare]
+    type nonrec t = t [@@deriving hash, sexp, compare ~localize]
   end)
 
 module Stable = struct
